@@ -1,0 +1,4 @@
+# Scripts shell et SQL exécutés dans des conteneurs Linux : toujours LF
+*.sh  text eol=lf
+*.sql text eol=lf
+*.conf text eol=lf

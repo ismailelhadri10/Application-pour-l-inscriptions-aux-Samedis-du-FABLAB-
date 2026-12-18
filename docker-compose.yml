@@ -1,0 +1,52 @@
+# Samedis du FABLAB - Oracle 23ai Free + API Spring Boot + interface React (nginx)
+# Démarrage : cp .env.example .env && docker compose up -d --build
+# Interface : http://localhost:8081   API : http://localhost:8080
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    container_name: fablab-oracle
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD}          # mot de passe SYS / SYSTEM
+      APP_USER: fablab                              # propriétaire du schéma (créé dans FREEPDB1)
+      APP_USER_PASSWORD: ${DB_PASSWORD}
+      TZ: Africa/Casablanca                         # SYSTIMESTAMP à l'heure locale
+    ports:
+      - "${ORACLE_HOST_PORT:-1522}:1521"            # 1522 : évite un Oracle local déjà sur 1521
+    volumes:
+      - oradata:/opt/oracle/oradata                 # données persistantes
+      - ./db/scripts:/opt/fablab/sql:ro             # scripts 01..09
+      - ./db/init:/container-entrypoint-initdb.d:ro # exécuté une seule fois (base neuve)
+    healthcheck:
+      # "Sain" seulement quand le schéma est créé ET les données de démo chargées.
+      test: ["CMD-SHELL", "echo 'SELECT COUNT(*) FROM app_users;' | sqlplus -s -L fablab/$${APP_USER_PASSWORD}@//localhost/FREEPDB1 | grep -qE '^[[:space:]]*[1-9]'"]
+      interval: 10s
+      timeout: 10s
+      retries: 60
+      start_period: 60s
+
+  api:
+    build: ./backend
+    container_name: fablab-api
+    depends_on:
+      oracle:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
+      DB_USER: fablab
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ALLOWED_ORIGINS: http://localhost:8081,http://localhost:5173
+      TZ: Africa/Casablanca
+    ports:
+      - "8080:8080"
+
+  web:
+    build: ./frontend
+    container_name: fablab-web
+    depends_on:
+      - api
+    ports:
+      - "8081:80"
+
+volumes:
+  oradata:

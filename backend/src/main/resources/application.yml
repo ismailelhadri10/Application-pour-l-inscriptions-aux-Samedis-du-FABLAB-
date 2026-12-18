@@ -1,0 +1,39 @@
+server:
+  port: 8080
+  error:
+    include-stacktrace: never
+    include-message: never
+
+spring:
+  application:
+    name: samedis-fablab-api
+  datasource:
+    url: ${DB_URL:jdbc:oracle:thin:@//localhost:1521/FREEPDB1}
+    username: ${DB_USER:fablab}
+    password: ${DB_PASSWORD:fablab}
+    driver-class-name: oracle.jdbc.OracleDriver
+    hikari:
+      maximum-pool-size: 10
+      # Les procédures font elles-mêmes COMMIT / ROLLBACK (une transaction par appel).
+      auto-commit: true
+  jackson:
+    default-property-inclusion: always
+    time-zone: Africa/Casablanca
+
+app:
+  jwt:
+    # Clé HMAC-SHA256 (>= 32 caractères). À remplacer via la variable JWT_SECRET.
+    secret: ${JWT_SECRET:change-me-this-is-a-dev-only-secret-key-0123456789}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  level:
+    ma.fablab.samedis: INFO
