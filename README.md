@@ -82,6 +82,29 @@ maintenance, Impression 3D, Architecture et objets connectés, Raspberry PI), ch
 Un nouvel étudiant peut aussi **créer son compte** depuis la page de connexion (onglet « Créer un compte ») :
 il est connecté directement ; si l'email existe déjà, l'application propose de se connecter.
 
+## Variante : utiliser l'Oracle installé sur sa machine (Windows)
+
+Pour travailler sur sa propre base Oracle (Oracle Free 23ai/26ai, PDB `FREEPDB1`, ou Oracle 21c XE,
+PDB `XEPDB1`) au lieu du conteneur Oracle :
+
+```powershell
+# 0. Prérequis : Oracle démarré, sqlplus dans le PATH, compte Windows membre de ORA_DBA, Docker Desktop
+copy .env.example .env                      # DB_PASSWORD = mot de passe du futur utilisateur FABLAB
+
+# 1. Créer le schéma FABLAB + données de démo (ATTENTION : supprime un utilisateur FABLAB existant)
+powershell -ExecutionPolicy Bypass -File db\install_local.ps1
+#    Oracle 21c XE :      $env:FABLAB_PDB='XEPDB1'; powershell -ExecutionPolicy Bypass -File db\install_local.ps1
+#    sans groupe ORA_DBA : $env:FABLAB_SYSDBA='sys/MotDePasseSys as sysdba'  (avant la commande)
+
+# 2. Lancer l'API et l'interface sur cette base (http://localhost:8081)
+docker compose -f docker-compose.local-oracle.yml up -d --build
+#    autre PDB/port : ajouter dans .env  LOCAL_DB_URL=jdbc:oracle:thin:@//host.docker.internal:1521/XEPDB1
+```
+
+SQL Developer : `localhost:1521`, service `FREEPDB1` (ou `XEPDB1`), utilisateur `fablab`.
+Ne pas lancer `docker-compose.yml` et `docker-compose.local-oracle.yml` en même temps (mêmes ports).
+Relancer `install_local.ps1` remet la base dans l'état des données de démonstration.
+
 ## Développement sans Docker pour l'API et l'interface
 
 ```bash
