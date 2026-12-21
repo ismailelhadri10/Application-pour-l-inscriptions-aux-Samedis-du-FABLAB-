@@ -11,8 +11,9 @@ export default function EtudiantsPage() {
   const [form, setForm] = useState(VIDE);
   const [edition, setEdition] = useState<Etudiant | null>(null);
   const [aSupprimer, setASupprimer] = useState<Etudiant | null>(null);
+  const [confirmation, setConfirmation] = useState('');
 
-  const reset = () => { setForm(VIDE); setEdition(null); };
+  const reset = () => { setForm(VIDE); setConfirmation(''); setEdition(null); };
   const creer = useAdminAction((f: typeof VIDE) => post('/api/admin/etudiants', f), reset);
   const modifier = useAdminAction(({ id, f }: { id: number; f: typeof VIDE }) =>
     put(`/api/admin/etudiants/${id}`, { nom: f.nom, prenom: f.prenom, email: f.email, filiere: f.filiere }), reset);
@@ -21,6 +22,7 @@ export default function EtudiantsPage() {
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (edition) modifier.mutate({ id: edition.idEtudiant, f: form });
+    else if (form.motDePasse !== confirmation) return;
     else creer.mutate(form);
   };
 
@@ -35,38 +37,53 @@ export default function EtudiantsPage() {
 
   return (
     <>
-      <PageHeader title="Étudiants" subtitle="Chaque étudiant créé reçoit un compte de connexion." />
+      <PageHeader title="Étudiants" subtitle="Chaque étudiant ajouté ici reçoit un compte pour se connecter." />
 
-      <form className="card form-grid" onSubmit={onSubmit}>
-        <h2 className="span-all">{edition ? `Modifier ${edition.prenom} ${edition.nom}` : 'Nouvel étudiant'}</h2>
+      <form className={`panel form-grid ${edition ? 'edition' : ''}`} onSubmit={onSubmit}>
+        <h2 className="span-all">{edition ? `Modifier ${edition.prenom} ${edition.nom}` : 'Ajouter un étudiant'}</h2>
         <label>Nom<input required maxLength={50} {...champ('nom')} /></label>
         <label>Prénom<input required maxLength={50} {...champ('prenom')} /></label>
-        <label>Email<input required type="email" {...champ('email')} /></label>
-        <label>Filière<input maxLength={80} {...champ('filiere')} /></label>
-        {!edition && <label>Mot de passe initial<input required minLength={8} type="password" {...champ('motDePasse')} /></label>}
+        <label>Email<input required type="email" autoComplete="off" {...champ('email')} /></label>
+        <label><span>Filière <span className="hint">facultatif</span></span><input maxLength={80} {...champ('filiere')} /></label>
+        {!edition && (
+          <>
+            <label>
+              <span>Mot de passe initial <span className="hint">8 car. min.</span></span>
+              <input required minLength={8} type="password" autoComplete="new-password" {...champ('motDePasse')} />
+            </label>
+            <label>
+              Confirmer le mot de passe
+              <input required type="password" autoComplete="new-password" value={confirmation}
+                     onChange={(e) => {
+                       setConfirmation(e.target.value);
+                       e.target.setCustomValidity(e.target.value === form.motDePasse ? '' : 'Les deux mots de passe ne correspondent pas.');
+                     }}
+                     ref={(el) => el?.setCustomValidity(confirmation === form.motDePasse ? '' : 'Les deux mots de passe ne correspondent pas.')} />
+            </label>
+          </>
+        )}
         <div className="form-actions span-all">
           {edition && <button type="button" className="btn btn-ghost" onClick={reset}>Annuler</button>}
           <button className="btn btn-primary" disabled={creer.isPending || modifier.isPending}>
-            {edition ? 'Enregistrer' : 'Créer l\u2019étudiant'}
+            {edition ? 'Enregistrer les modifications' : 'Ajouter l\u2019étudiant'}
           </button>
         </div>
       </form>
 
-      <Etat isLoading={isLoading} error={error} vide={data?.length === 0}>
-        <div className="card table-card">
+      <Etat isLoading={isLoading} error={error} vide={data?.length === 0} videMessage="Aucun étudiant pour l'instant.">
+        <div className="table-wrap">
           <table>
-            <thead><tr><th>Nom</th><th>Prénom</th><th>Email</th><th>Filière</th><th>Inscriptions</th><th></th></tr></thead>
+            <thead><tr><th>Étudiant</th><th>Email</th><th>Filière</th><th className="num">Inscriptions</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {data?.map((et) => (
                 <tr key={et.idEtudiant}>
-                  <td data-label="Nom">{et.nom}</td>
-                  <td data-label="Prénom">{et.prenom}</td>
-                  <td data-label="Email" className="small">{et.email}</td>
-                  <td data-label="Filière">{et.filiere ?? '—'}</td>
-                  <td data-label="Inscriptions">{et.nbInscriptions}</td>
+                  <td data-label="Étudiant"><strong>{et.nom} {et.prenom}</strong></td>
+                  <td data-label="Email" className="muted">{et.email}</td>
+                  <td data-label="Filière">{et.filiere ?? <span className="muted">—</span>}</td>
+                  <td data-label="Inscriptions" className="num">{et.nbInscriptions}</td>
                   <td className="cell-action">
-                    <button className="btn btn-ghost btn-sm" onClick={() => editer(et)}>Modifier</button>
-                    <button className="btn btn-danger-ghost btn-sm" onClick={() => setASupprimer(et)}>Supprimer</button>
+                    <button className="btn btn-quiet btn-sm" onClick={() => editer(et)}>Modifier</button>
+                    <button className="btn btn-danger-quiet btn-sm" onClick={() => setASupprimer(et)}>Supprimer</button>
                   </td>
                 </tr>
               ))}
@@ -75,11 +92,11 @@ export default function EtudiantsPage() {
         </div>
       </Etat>
 
-      <ConfirmDialog open={aSupprimer !== null} title="Supprimer l'étudiant" confirmLabel="Supprimer" danger
+      <ConfirmDialog open={aSupprimer !== null} title="Supprimer cet étudiant ?" confirmLabel="Supprimer" danger
                      busy={supprimer.isPending} onCancel={() => setASupprimer(null)}
                      onConfirm={() => aSupprimer && supprimer.mutate(aSupprimer.idEtudiant)}>
-        <p>Supprimer <strong>{aSupprimer?.prenom} {aSupprimer?.nom}</strong> et son compte ?
-          Impossible s'il possède des inscriptions (elles sont conservées dans l'historique).</p>
+        <p><strong>{aSupprimer?.prenom} {aSupprimer?.nom}</strong> et son compte seront supprimés.
+          La suppression est refusée s'il a des inscriptions, pour garder l'historique complet.</p>
       </ConfirmDialog>
     </>
   );

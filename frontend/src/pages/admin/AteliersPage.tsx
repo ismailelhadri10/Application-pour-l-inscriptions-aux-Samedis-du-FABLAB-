@@ -23,31 +23,31 @@ export default function AteliersPage() {
 
   return (
     <>
-      <PageHeader title="Ateliers" subtitle="Un atelier est proposé en plusieurs groupes (créés dans « Groupes »)." />
-      <form className="card form-inline" onSubmit={onSubmit}>
+      <PageHeader title="Ateliers" subtitle="Un atelier se déroule en plusieurs groupes, que vous créez ensuite dans Groupes." />
+      <form className={`panel form-inline ${edition ? 'edition' : ''}`} onSubmit={onSubmit}>
         <label className="grow">{edition ? 'Nouveau titre' : 'Titre du nouvel atelier'}
           <input required maxLength={150} value={titre} onChange={(e) => setTitre(e.target.value)}
-                 placeholder="Atelier 3 — Installer un système d'exploitation" />
+                 placeholder="Installer un système d'exploitation" />
         </label>
         {edition && <button type="button" className="btn btn-ghost" onClick={reset}>Annuler</button>}
         <button className="btn btn-primary" disabled={creer.isPending || modifier.isPending}>
-          {edition ? 'Enregistrer' : 'Ajouter'}
+          {edition ? 'Enregistrer le titre' : 'Ajouter l\u2019atelier'}
         </button>
       </form>
 
-      <Etat isLoading={isLoading} error={error} vide={data?.length === 0}>
-        <div className="card table-card">
+      <Etat isLoading={isLoading} error={error} vide={data?.length === 0} videMessage="Aucun atelier. Ajoutez le premier avec le formulaire ci-dessus.">
+        <div className="table-wrap">
           <table>
-            <thead><tr><th>Titre</th><th>Créé le</th><th>Groupes</th><th></th></tr></thead>
+            <thead><tr><th>Titre</th><th>Créé le</th><th className="num">Groupes</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {data?.map((a) => (
                 <tr key={a.idAtelier}>
-                  <td data-label="Titre">{a.titre}</td>
-                  <td data-label="Créé le">{formatDate(a.dateCreation)}</td>
-                  <td data-label="Groupes">{a.nbGroupes}</td>
+                  <td data-label="Titre"><strong>{a.titre}</strong></td>
+                  <td data-label="Créé le" className="muted">{formatDate(a.dateCreation)}</td>
+                  <td data-label="Groupes" className="num">{a.nbGroupes}</td>
                   <td className="cell-action">
-                    <button className="btn btn-ghost btn-sm" onClick={() => { setEdition(a); setTitre(a.titre); }}>Modifier</button>
-                    <button className="btn btn-danger-ghost btn-sm" onClick={() => setASupprimer(a)}>Supprimer</button>
+                    <button className="btn btn-quiet btn-sm" onClick={() => { setEdition(a); setTitre(a.titre); }}>Modifier</button>
+                    <button className="btn btn-danger-quiet btn-sm" onClick={() => setASupprimer(a)}>Supprimer</button>
                   </td>
                 </tr>
               ))}
@@ -56,10 +56,10 @@ export default function AteliersPage() {
         </div>
       </Etat>
 
-      <ConfirmDialog open={aSupprimer !== null} title="Supprimer l'atelier" confirmLabel="Supprimer" danger
+      <ConfirmDialog open={aSupprimer !== null} title="Supprimer cet atelier ?" confirmLabel="Supprimer" danger
                      busy={supprimer.isPending} onCancel={() => setASupprimer(null)}
                      onConfirm={() => aSupprimer && supprimer.mutate(aSupprimer.idAtelier)}>
-        <p>Supprimer <strong>{aSupprimer?.titre}</strong> ? Refusé si l'atelier possède des groupes.</p>
+        <p><strong>{aSupprimer?.titre}</strong> sera supprimé. La suppression est refusée tant que l'atelier a des groupes.</p>
       </ConfirmDialog>
     </>
   );

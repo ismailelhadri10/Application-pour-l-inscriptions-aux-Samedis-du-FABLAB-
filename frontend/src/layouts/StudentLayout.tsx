@@ -5,7 +5,7 @@ export default function StudentLayout() {
   return (
     <Shell espace="Espace étudiant" items={[
       { to: '/student', label: 'Accueil', end: true },
-      { to: '/student/ateliers', label: 'Ateliers et groupes' },
+      { to: '/student/ateliers', label: 'Ateliers' },
       { to: '/student/inscriptions', label: 'Mes inscriptions' },
     ]} />
   );

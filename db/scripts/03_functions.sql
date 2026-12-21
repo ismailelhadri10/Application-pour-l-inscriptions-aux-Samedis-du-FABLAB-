@@ -8,6 +8,8 @@ SET SQLBLANKLINES ON
 
 -- ---------------------------------------------------------------------
 -- fn_places_disponibles : capacité - nombre de CONFIRMEE (RG02, RG04, RG05)
+-- kan7sbo capacite totale mn b3d kan9sso mna les places confirmee , bach n7sslo 
+-- fl5r ela les places dispo
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION fn_places_disponibles (
     p_id_groupe IN GROUPES.id_groupe%TYPE
@@ -29,13 +31,14 @@ BEGIN
 
     RETURN v_capacite - v_nb_confirmes;
 EXCEPTION
-    WHEN NO_DATA_FOUND THEN   -- exception prédéfinie : groupe inexistant
+    WHEN NO_DATA_FOUND THEN
         RETURN NULL;
 END fn_places_disponibles;
 /
 
 -- ---------------------------------------------------------------------
 -- fn_taux_remplissage : pourcentage de places occupées (statistiques)
+-- kan7ssbo nissba % dyal les places occupées bach nst3mlohom f dashboard
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION fn_taux_remplissage (
     p_id_groupe IN GROUPES.id_groupe%TYPE
@@ -57,9 +60,9 @@ BEGIN
 
     RETURN ROUND(v_nb_confirmes * 100 / v_capacite, 1);
 EXCEPTION
-    WHEN NO_DATA_FOUND THEN   -- groupe inexistant
+    WHEN NO_DATA_FOUND THEN
         RETURN NULL;
-    WHEN ZERO_DIVIDE THEN     -- impossible grâce à ck_groupes_capacite, gardé par sécurité
+    WHEN ZERO_DIVIDE THEN
         RETURN 0;
 END fn_taux_remplissage;
 /
